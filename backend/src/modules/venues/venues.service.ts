@@ -19,10 +19,28 @@ type UpsertScenePayload = {
   venue_id?: number
   name?: string
   image_url?: string
+  example_images?: unknown
   description?: string
   capacity?: number | null
   status?: number
   sort_order?: number
+}
+
+function normalizeImageUrls(value: unknown) {
+  if (!Array.isArray(value)) return []
+  return value
+    .map(item => String(item || '').trim())
+    .filter((item, index, list) => item && list.indexOf(item) === index)
+    .slice(0, 30)
+}
+
+function parseExampleImages(value?: string) {
+  if (!value) return []
+  try {
+    return normalizeImageUrls(JSON.parse(value))
+  } catch {
+    return []
+  }
 }
 
 type BookingPayload = {
@@ -72,6 +90,7 @@ function toSceneResponse(item: VenueScene) {
     venue_id: item.venueId,
     name: item.name || '',
     image_url: item.imageUrl || '',
+    example_images: parseExampleImages(item.exampleImagesJson),
     description: item.description || '',
     capacity: item.capacity ?? null,
     status: item.status,
@@ -300,6 +319,7 @@ export class VenuesService {
       venueId,
       name,
       imageUrl: String(payload.image_url || '').trim() || undefined,
+      exampleImagesJson: JSON.stringify(normalizeImageUrls(payload.example_images)),
       description: String(payload.description || '').trim() || undefined,
       capacity: payload.capacity === null || payload.capacity === undefined ? null : normalizeInt(payload.capacity, 0),
       status: normalizeInt(payload.status, 1),
@@ -323,6 +343,7 @@ export class VenuesService {
       item.name = name
     }
     if (payload.image_url !== undefined) item.imageUrl = String(payload.image_url || '').trim()
+    if (payload.example_images !== undefined) item.exampleImagesJson = JSON.stringify(normalizeImageUrls(payload.example_images))
     if (payload.description !== undefined) item.description = String(payload.description || '').trim()
     if (payload.capacity !== undefined) item.capacity = payload.capacity === null ? null : normalizeInt(payload.capacity, 0)
     if (payload.status !== undefined) item.status = normalizeInt(payload.status, 1)

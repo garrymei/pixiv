@@ -1,6 +1,7 @@
 import { Controller, Post, UseGuards, UseInterceptors, UploadedFile } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-express'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
+import { AdminTokenGuard } from '../../common/guards/admin-token.guard'
 import { UploadsService } from './uploads.service'
 import { diskStorage } from 'multer'
 import { extname } from 'path'
@@ -80,6 +81,16 @@ function imageFileFilter(req: any, file: Express.Multer.File, cb: (error: any, a
   cb(null, true)
 }
 
+function adminImageFileFilter(_req: any, file: Express.Multer.File, cb: (error: any, acceptFile: boolean) => void) {
+  const ext = extname(file.originalname || '').toLowerCase()
+  const mime = String(file.mimetype || '').toLowerCase()
+  if (!ALLOWED_IMAGE_EXTS.has(ext) || !mime.startsWith('image/')) {
+    cb(new Error('invalid file type'), false)
+    return
+  }
+  cb(null, true)
+}
+
 @Controller('uploads')
 export class UploadsController {
   constructor(private readonly uploadsService: UploadsService) {}
@@ -95,6 +106,20 @@ export class UploadsController {
     fileFilter: imageFileFilter
   }))
   async uploadImage(@UploadedFile() file: Express.Multer.File) {
+    return this.uploadsService.getUrl(file)
+  }
+
+  @Post('admin-image')
+  @UseGuards(AdminTokenGuard)
+  @UseInterceptors(FileInterceptor('file', {
+    storage: storageFactory(),
+    limits: {
+      fileSize: getUploadMaxBytes(),
+      files: 1
+    },
+    fileFilter: adminImageFileFilter
+  }))
+  async uploadAdminImage(@UploadedFile() file: Express.Multer.File) {
     return this.uploadsService.getUrl(file)
   }
 }

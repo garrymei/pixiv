@@ -20,6 +20,9 @@ export class VenueScene {
   @Column({ name: 'image_url', length: 512, nullable: true })
   imageUrl?: string
 
+  @Column({ name: 'example_images', type: 'text', nullable: true })
+  exampleImagesJson?: string
+
   @Column({ type: 'text', nullable: true })
   description?: string
 

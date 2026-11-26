@@ -5,6 +5,7 @@ export type VenueScene = {
   venueId: number
   name: string
   imageUrl: string
+  exampleImages: string[]
   description: string
   capacity: number | null
   status: number
@@ -37,6 +38,7 @@ type VenueSceneRecord = {
   venue_id: number
   name: string
   image_url?: string
+  example_images?: string[]
   description?: string
   capacity?: number | null
   status: number
@@ -76,6 +78,9 @@ function mapScene(item: VenueSceneRecord): VenueScene {
     venueId: item.venue_id,
     name: item.name || '',
     imageUrl: resolveAssetUrl(item.image_url) || '',
+    exampleImages: Array.isArray(item.example_images)
+      ? item.example_images.map(resolveAssetUrl).filter(Boolean) as string[]
+      : [],
     description: item.description || '',
     capacity: item.capacity ?? null,
     status: item.status

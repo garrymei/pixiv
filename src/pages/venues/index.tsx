@@ -185,6 +185,7 @@ export default function VenuesPage() {
     }
     return activeScene?.imageUrl ? [activeScene.imageUrl] : []
   }, [activeScene?.imageUrl, activeScene?.name, activeVenue?.name])
+  const activeSceneExampleImages = activeScene?.exampleImages || []
   const datePickerGroups = useMemo(
     () => buildDatePickerGroups(availabilityWindow.start, availabilityWindow.end),
     [availabilityWindow.end, availabilityWindow.start]
@@ -619,13 +620,24 @@ export default function VenuesPage() {
               <Text className="page-venues__examples-close" onClick={() => setShowExamples(false)}>×</Text>
             </View>
             <View className="page-venues__examples-grid">
-              {EXAMPLE_PLACEHOLDERS.map((label, index) => (
-                <View key={label} className="page-venues__example-placeholder">
-                  <Text className="page-venues__example-index">0{index + 1}</Text>
-                  <Text className="page-venues__example-label">{label}</Text>
-                  <Text className="page-venues__example-tip">预留模特例图</Text>
-                </View>
-              ))}
+              {activeSceneExampleImages.length > 0
+                ? activeSceneExampleImages.map((imageUrl, index) => (
+                  <View
+                    key={imageUrl}
+                    className="page-venues__example-card"
+                    onClick={() => Taro.previewImage({ current: imageUrl, urls: activeSceneExampleImages })}
+                  >
+                    <Image className="page-venues__example-image" src={imageUrl} mode="aspectFill" />
+                    <Text className="page-venues__example-number">COS 例图 {String(index + 1).padStart(2, '0')}</Text>
+                  </View>
+                ))
+                : EXAMPLE_PLACEHOLDERS.map((label, index) => (
+                  <View key={label} className="page-venues__example-placeholder">
+                    <Text className="page-venues__example-index">0{index + 1}</Text>
+                    <Text className="page-venues__example-label">{label}</Text>
+                    <Text className="page-venues__example-tip">预留模特例图</Text>
+                  </View>
+                ))}
             </View>
             <View className="page-venues__examples-done" onClick={() => setShowExamples(false)}>
               <Text>返回预约</Text>
