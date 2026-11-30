@@ -4,6 +4,9 @@ export interface Post {
   id: string
   title: string
   content?: string
+  contentBlocks?: PostContentBlock[]
+  sourceName?: string
+  sourceUrl?: string
   coverUrl: string
   images?: string[]
   thumbnailUrls?: string[]
@@ -17,6 +20,13 @@ export interface Post {
   createTime: string
   createdAt?: number
   hotScore?: number
+}
+
+export interface PostContentBlock {
+  type: 'heading' | 'paragraph' | 'image' | 'callout'
+  text?: string
+  url?: string
+  caption?: string
 }
 
 export const mockPosts: Post[] = [

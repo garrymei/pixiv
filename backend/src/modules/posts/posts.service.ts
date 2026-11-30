@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { In, Repository } from 'typeorm'
 import { CreatePostDto } from './dto/create-post.dto'
@@ -9,12 +9,16 @@ import { PostImage } from '../../database/entities/post-image.entity'
 import { User } from '../../database/entities/user.entity'
 import { UploadsService } from '../uploads/uploads.service'
 import { AppSettingsService } from '../app-settings/app-settings.service'
+import { PostContentBlock } from '../../database/entities/post.entity'
 
 type PostResponse = {
   id: number
   author_id: number
   title: string
   content: string
+  content_blocks: PostContentBlock[]
+  source_name: string
+  source_url: string
   post_type: 'work' | 'daily'
   cover_image: string
   cover_thumbnail: string
@@ -37,11 +41,38 @@ type PostResponse = {
 const POST_SUBMISSION_TTL = 5000
 const recentPostSubmissions = new Map<string, number>()
 
+const CONTENT_BLOCK_TYPES = new Set(['heading', 'paragraph', 'image', 'callout'])
+
+function normalizeContentBlocks(value: unknown): PostContentBlock[] {
+  if (value == null) return []
+  if (!Array.isArray(value)) throw new BadRequestException('content_blocks must be an array')
+  return value.map((raw, index) => {
+    if (!raw || typeof raw !== 'object') throw new BadRequestException(`invalid content block at ${index}`)
+    const item = raw as Record<string, unknown>
+    const type = String(item.type || '') as PostContentBlock['type']
+    if (!CONTENT_BLOCK_TYPES.has(type)) throw new BadRequestException(`invalid content block type at ${index}`)
+    const text = typeof item.text === 'string' ? item.text.trim() : ''
+    const url = typeof item.url === 'string' ? item.url.trim() : ''
+    const caption = typeof item.caption === 'string' ? item.caption.trim() : ''
+    if (['heading', 'paragraph', 'callout'].includes(type) && !text) {
+      throw new BadRequestException(`content block text is required at ${index}`)
+    }
+    if (type === 'image' && !url) throw new BadRequestException(`content block image url is required at ${index}`)
+    if (text.length > 3000 || url.length > 1024 || caption.length > 255) {
+      throw new BadRequestException(`content block is too long at ${index}`)
+    }
+    return { type, ...(text ? { text } : {}), ...(url ? { url } : {}), ...(caption ? { caption } : {}) }
+  })
+}
+
 function buildPostSubmissionKey(authorId: number, dto: CreatePostDto) {
   return JSON.stringify({
     authorId,
     title: dto.title.trim(),
     content: (dto.content || '').trim(),
+    content_blocks: dto.content_blocks || [],
+    source_name: (dto.source_name || '').trim(),
+    source_url: (dto.source_url || '').trim(),
     post_type: dto.post_type,
     cover_image: dto.cover_image || '',
     images: (dto.images || []).filter(Boolean),
@@ -105,6 +136,9 @@ export class PostsService {
         author_id: item.authorId,
         title: item.title || '',
         content: item.content || '',
+        content_blocks: Array.isArray(item.contentBlocks) ? item.contentBlocks : [],
+        source_name: item.sourceName || '',
+        source_url: item.sourceUrl || '',
         post_type: item.postType as 'work' | 'daily',
         cover_image: coverImage,
         cover_thumbnail: coverThumbnail,
@@ -171,14 +205,22 @@ export class PostsService {
     }
     const images = (dto.images || []).filter(Boolean)
     const tags = (dto.tags || []).filter(Boolean)
+    const contentBlocks = normalizeContentBlocks(dto.content_blocks)
+    const blockText = contentBlocks.map((block) => block.text || block.caption || '').join('\n')
     const review = autoModerate({
-      text: `${dto.title}\n${dto.content || ''}\n${(dto.tags || []).join(' ')}\n${dto.location || ''}`,
-      images: images.length > 0 ? images : (dto.cover_image ? [dto.cover_image] : [])
+      text: `${dto.title}\n${dto.content || ''}\n${blockText}\n${(dto.tags || []).join(' ')}\n${dto.location || ''}`,
+      images: Array.from(new Set([
+        ...images,
+        ...contentBlocks.filter((block) => block.type === 'image').map((block) => block.url || '').filter(Boolean)
+      ]))
     })
     const entity = await this.postsRepo.save(this.postsRepo.create({
       authorId,
       title: dto.title.trim(),
       content: dto.content?.trim() || '',
+      contentBlocks,
+      sourceName: dto.source_name?.trim() || '',
+      sourceUrl: dto.source_url?.trim() || '',
       postType: dto.post_type,
       coverImage: dto.cover_image || images[0] || '',
       tags,

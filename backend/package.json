@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.json",
     "migrate:venue-booking-admin": "node scripts/migrate-venue-booking-admin.js",
     "migrate:venue-scene-examples": "node scripts/migrate-venue-scene-examples.js",
+    "migrate:post-rich-content": "node scripts/migrate-post-rich-content.js",
     "seed:mock-db": "ts-node --transpile-only scripts/seed-mock-db.ts"
   },
   "dependencies": {

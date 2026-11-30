@@ -142,6 +142,12 @@ export default function PostDetail() {
   const heroImage = galleryImages[0] || post.coverUrl
   const heroThumbnail = thumbnailImages[0] || post.coverUrl
   const detailImages = galleryImages.length > 1 ? galleryImages.slice(1) : []
+  const contentBlocks = Array.isArray(post.contentBlocks) ? post.contentBlocks : []
+
+  const handleCopySource = () => {
+    if (!post.sourceUrl) return
+    Taro.setClipboardData({ data: post.sourceUrl })
+  }
 
   return (
     <View className={`page-post-detail page-container theme-${theme}`} style={{ paddingBottom: 'var(--safe-area-bottom)' }}>
@@ -186,16 +192,43 @@ export default function PostDetail() {
             <Tag key={t} type="default" size="small">{t}</Tag>
           ))}
         </View>
-        {post.content && (
+        {!!contentBlocks.length ? (
+          <View className="post-rich-content">
+            {contentBlocks.map((block: any, index: number) => {
+              if (block.type === 'heading') {
+                return <Text key={`${block.type}-${index}`} className="post-rich-heading">{block.text}</Text>
+              }
+              if (block.type === 'image') {
+                return (
+                  <View key={`${block.type}-${index}`} className="post-rich-image-wrap">
+                    <Image src={block.url} mode="widthFix" className="post-rich-image" />
+                    {block.caption ? <Text className="post-rich-caption">{block.caption}</Text> : null}
+                  </View>
+                )
+              }
+              if (block.type === 'callout') {
+                return <View key={`${block.type}-${index}`} className="post-rich-callout"><Text>{block.text}</Text></View>
+              }
+              return <Text key={`${block.type}-${index}`} className="post-rich-paragraph">{block.text}</Text>
+            })}
+          </View>
+        ) : post.content ? (
           <View style={{ marginTop: '16rpx' }}>
             <Text style={{ color: 'var(--color-text-regular)' }}>{post.content}</Text>
           </View>
-        )}
-        {!!detailImages.length && (
+        ) : null}
+        {!contentBlocks.length && !!detailImages.length && (
           <View style={{ display: 'flex', flexDirection: 'column', gap: '16rpx', marginTop: '16rpx' }}>
             {detailImages.map((img: string) => (
               <Image key={img} src={img} mode="widthFix" style={{ width: '100%', borderRadius: '16rpx' }} />
             ))}
+          </View>
+        )}
+        {(post.sourceName || post.sourceUrl) && (
+          <View className="post-source" onClick={handleCopySource}>
+            <Text className="post-source-label">信息来源</Text>
+            <Text className="post-source-name">{post.sourceName || '公开资料'}</Text>
+            {post.sourceUrl ? <Text className="post-source-hint">点击复制原文链接</Text> : null}
           </View>
         )}
         {publishEnabled && <View style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '16rpx' }}>

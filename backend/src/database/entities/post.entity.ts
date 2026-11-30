@@ -5,6 +5,13 @@ import { Comment } from './comment.entity'
 import { Like } from './like.entity'
 import { ModerationStatus } from '../../types/enums'
 
+export type PostContentBlock = {
+  type: 'heading' | 'paragraph' | 'image' | 'callout'
+  text?: string
+  url?: string
+  caption?: string
+}
+
 @Entity('posts')
 export class Post {
   @PrimaryGeneratedColumn()
@@ -22,6 +29,15 @@ export class Post {
 
   @Column({ type: 'text', nullable: true })
   content?: string
+
+  @Column({ name: 'content_blocks', type: 'json', nullable: true })
+  contentBlocks?: PostContentBlock[] | null
+
+  @Column({ name: 'source_name', length: 128, nullable: true })
+  sourceName?: string
+
+  @Column({ name: 'source_url', length: 1024, nullable: true })
+  sourceUrl?: string
 
   @Column({ name: 'cover_image', length: 512, nullable: true })
   coverImage?: string

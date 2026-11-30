@@ -1,6 +1,6 @@
 import Taro from '@tarojs/taro'
 import { get, isMockMode, mockResponse, post, resolveAssetUrl } from './request'
-import { mockPosts, type Post } from '../mocks/posts'
+import { mockPosts, type Post, type PostContentBlock } from '../mocks/posts'
 import { formatDateTime, getTimestamp } from './date-time'
 
 const POST_LIST_REFRESH_KEY = 'post_list_should_refresh'
@@ -24,6 +24,9 @@ type PostRecord = {
   }
   title: string
   content?: string
+  content_blocks?: PostContentBlock[] | null
+  source_name?: string
+  source_url?: string
   cover_image?: string
   cover_thumbnail?: string
   images?: string[] | string | null
@@ -79,6 +82,11 @@ function mapPost(item: PostRecord): Post {
     id: String(item.id),
     title: item.title,
     content: item.content,
+    contentBlocks: Array.isArray(item.content_blocks)
+      ? item.content_blocks.map((block) => block.type === 'image' ? { ...block, url: resolveAssetUrl(block.url) } : block)
+      : [],
+    sourceName: item.source_name || '',
+    sourceUrl: item.source_url || '',
     coverUrl: cover,
     images,
     thumbnailUrls,
