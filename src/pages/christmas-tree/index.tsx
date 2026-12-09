@@ -1,29 +1,50 @@
-import { View, Text } from '@tarojs/components'
-import Taro from '@tarojs/taro'
-import { useState } from 'react'
+import { View, Text, Textarea, Canvas } from '@tarojs/components'
+import Taro, { useLoad, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
+import { useMemo, useState } from 'react'
 import './index.scss'
 
-const ORNAMENTS = [
-  ['💗', '怦然心动', '18%', '28%'], ['🦌', '卡皮巴拉', '38%', '40%'], ['🍲', '小火锅', '64%', '39%'],
-  ['🛍️', '显眼包', '29%', '55%'], ['👑', '金元宝', '67%', '56%'], ['🎁', '烟花礼盒', '46%', '69%']
+type Blessing = { id: string; name: string; icon: string; text: string; createdAt: number }
+type TreeData = { id: string; owner: string; scene: 'lounge' | 'rooftop'; blessings: Blessing[] }
+const TREE_KEY = 'christmas_tree_data_v2'
+const UNLOCK_AT = new Date(2026, 11, 25, 20, 0, 0).getTime()
+const DEFAULT_BLESSINGS: Blessing[] = [
+  { id: 'demo-1', name: '怦然心动', icon: '💗', text: '愿你冬日有暖阳，所念皆如愿', createdAt: Date.now() },
+  { id: 'demo-2', name: '卡皮巴拉', icon: '🦌', text: '今年也要稳稳接住所有好运', createdAt: Date.now() }
 ]
+function loadTree(): TreeData { return Taro.getStorageSync(TREE_KEY) || { id: 'D2T6RU', owner: '我的', scene: 'lounge', blessings: DEFAULT_BLESSINGS } }
+function saveTree(tree: TreeData) { Taro.setStorageSync(TREE_KEY, tree) }
 
 export default function ChristmasTree() {
-  const [scene, setScene] = useState<'pink' | 'night'>('pink')
+  const [tree, setTree] = useState<TreeData>(loadTree)
   const [showBlessing, setShowBlessing] = useState(false)
-  const addBlessing = () => { setShowBlessing(false); Taro.showToast({ title: '祝福已挂上圣诞树', icon: 'success' }) }
+  const [showMyTree, setShowMyTree] = useState(false)
+  const [showShareCard, setShowShareCard] = useState(false)
+  const [showBlessingList, setShowBlessingList] = useState(false)
+  const [text, setText] = useState('')
+  const [selectedIcon, setSelectedIcon] = useState('🎅')
+  const [unlocked, setUnlocked] = useState(Date.now() >= UNLOCK_AT)
+  const [scene, setScene] = useState(tree.scene)
+  useLoad((params) => { if (params?.treeId && params.treeId !== tree.id) { setTree({ ...tree, id: params.treeId, owner: '朋友的', blessings: tree.blessings.slice(0, 4) }) } })
+  useShareAppMessage(() => ({ title: `${tree.owner}的圣诞树，等你来挂祝福`, path: `/pages/christmas-tree/index?treeId=${tree.id}` }))
+  useShareTimeline(() => ({ title: `${tree.owner}的圣诞树，等你来挂祝福`, query: `treeId=${tree.id}` }))
+  const unlockText = useMemo(() => { const remain = Math.max(0, UNLOCK_AT - Date.now()); const days = Math.floor(remain / 86400000); const hours = Math.floor((remain % 86400000) / 3600000); return unlocked ? '平安夜已开启，祝福正在发光' : `平安夜 20:00 开启 · 还有 ${days} 天 ${hours} 小时` }, [unlocked])
+  const persist = (next: TreeData) => { setTree(next); saveTree(next) }
+  const submitBlessing = () => { const value = text.trim(); if (!value) return Taro.showToast({ title: '先写一句祝福吧', icon: 'none' }); persist({ ...tree, blessings: [...tree.blessings, { id: String(Date.now()), name: '匿名朋友', icon: selectedIcon, text: value, createdAt: Date.now() }] }); setText(''); setShowBlessing(false); Taro.showToast({ title: '祝福已挂上', icon: 'success' }) }
+  const openBlessings = () => { if (!unlocked) return Taro.showModal({ title: '还没到拆礼物的时间', content: '所有祝福会在 2026 年 12 月 25 日 20:00 一起打开。', showCancel: false }); setUnlocked(true); setShowBlessingList(true) }
+  const handleScene = () => { const next = scene === 'lounge' ? 'rooftop' : 'lounge'; setScene(next); persist({ ...tree, scene: next }) }
+  const handleScan = () => Taro.scanCode({ onlyFromCamera: true }).then((result) => { const match = result.path?.match(/[?&]treeId=([^&]+)/) || result.result?.match(/treeId[=:]([A-Z0-9]+)/i); if (!match) return Taro.showToast({ title: '二维码不是圣诞树分享码', icon: 'none' }); Taro.redirectTo({ url: `/pages/christmas-tree/index?treeId=${match[1]}` }) }).catch(() => undefined)
 
   return <View className={`christmas-page christmas-page--${scene}`}>
-    <View className="christmas-page__stars">✦　·　✧　·　✦　·　✧　·　✦</View>
-    <View className="christmas-page__topbar"><View className="christmas-page__pill" onClick={() => Taro.navigateBack()}>‹　我的树</View><View className="christmas-page__top-actions">⌁　•••</View></View>
-    <View className="christmas-page__header"><Text className="christmas-page__title">我的圣诞树</Text><Text className="christmas-page__subtitle">平安夜 20:00 拆开 · 还有 <Text className="christmas-page__days">15</Text> 天</Text></View>
-    <View className="christmas-tree" onClick={() => Taro.showToast({ title: '每一份祝福都会发光', icon: 'none' })}>
-      <Text className="christmas-tree__star">✦</Text><View className="christmas-tree__bell">🔔</View><View className="christmas-tree__top" /><View className="christmas-tree__middle" /><View className="christmas-tree__bottom" /><View className="christmas-tree__trunk" />
-      {ORNAMENTS.map(([emoji, label, left, top]) => <View key={label} className="christmas-ornament" style={{ left, top }}><Text className="christmas-ornament__emoji">{emoji}</Text><Text className="christmas-ornament__label">{label}</Text></View>)}
-    </View>
-    <View className="christmas-page__scene-switch" onClick={() => setScene(scene === 'pink' ? 'night' : 'pink')}>‹　{scene === 'pink' ? '壁炉客厅' : '自家天台'} · 换场景　›</View>
-    <View className="christmas-page__steps">❶ 种一棵树　›　❷ 朋友来挂祝福　›　❸ 平安夜一起拆开</View>
-    <View className="christmas-page__hint">🔒 祝福会在平安夜 20:00 一起拆开</View><View className="christmas-page__cta" onClick={() => setShowBlessing(true)}>给我挂个祝福</View>
-    {showBlessing && <View className="christmas-sheet__mask" onClick={() => setShowBlessing(false)}><View className="christmas-sheet" onClick={(event) => event.stopPropagation()}><View className="christmas-sheet__handle" /><View className="christmas-sheet__heading"><Text>给我挂个祝福</Text><Text onClick={() => setShowBlessing(false)}>×</Text></View><View className="christmas-sheet__chips"><Text className="is-active">全部</Text><Text>热门</Text><Text>玩梗</Text><Text>心动好运</Text></View><View className="christmas-sheet__gift">🎅　愿你冬日有暖阳，所念皆如愿</View><View className="christmas-sheet__input">写一句祝福给这棵树...</View><View className="christmas-sheet__submit" onClick={addBlessing}>挂上去</View></View></View>}
+    <View className="christmas-page__glow" /><View className="christmas-page__snow">✦　·　✧　·　✦　·　✧　·　✦</View>
+    <View className="christmas-page__nav"><View className="christmas-page__nav-pill" onClick={() => setShowMyTree(true)}>⌂　我的树</View><View className="christmas-page__nav-actions"><View onClick={handleScan}>⌁</View><View onClick={() => Taro.showShareMenu({ withShareTicket: true })}>•••</View></View></View>
+    <View className="christmas-page__header"><Text className="christmas-page__eyebrow">MERRY & BRIGHT</Text><Text className="christmas-page__title">{tree.owner}的圣诞树</Text><View className="christmas-page__lock">{unlocked ? '✦' : '🔒'} {unlockText}</View></View>
+    <View className="christmas-tree-stage" onClick={() => Taro.showToast({ title: '每一份祝福都会变成一盏灯', icon: 'none' })}><View className="tree-star">✦</View><View className="tree-bell">●</View><View className="tree-branch tree-branch--top" /><View className="tree-branch tree-branch--middle" /><View className="tree-branch tree-branch--bottom" /><View className="tree-trunk" />{tree.blessings.map((item, index) => <View key={item.id} className={`tree-ornament tree-ornament--${index % 6}`}><Text className="tree-ornament__icon">{item.icon}</Text><Text className="tree-ornament__label">{item.name}</Text></View>)}</View>
+    <View className="christmas-page__scene" onClick={handleScene}>‹　{scene === 'lounge' ? '壁炉客厅' : '自家天台'} · 换场景　›</View><View className="christmas-page__progress">❶ 种一棵树　›　❷ 朋友来挂祝福　›　❸ 平安夜一起拆开</View><View className="christmas-page__board"><Text>{tree.owner}的树</Text><Text>已收到 <Text className="christmas-page__count">{tree.blessings.length}</Text> 份祝福</Text></View><View className="christmas-page__hint">🔒 {unlocked ? '祝福已经打开，快看看谁来过' : '祝福会在平安夜 20:00 一起拆开'}</View>
+    <View className="christmas-page__actions"><View className="christmas-page__secondary" onClick={openBlessings}>{unlocked ? '打开祝福' : '平安夜开启'}</View><View className="christmas-page__primary" onClick={() => setShowBlessing(true)}>给TA挂祝福</View></View>
+    {showBlessing && <View className="sheet-mask" onClick={() => setShowBlessing(false)}><View className="blessing-sheet" onClick={(event) => event.stopPropagation()}><View className="sheet-handle" /><View className="sheet-heading"><Text>给{tree.owner}挂个祝福</Text><Text onClick={() => setShowBlessing(false)}>×</Text></View><Text className="sheet-desc">选一枚小挂件，再写下想说的话</Text><View className="icon-picker">{['🎅', '💗', '🦌', '🎁', '⭐'].map((icon) => <View key={icon} className={selectedIcon === icon ? 'icon-choice is-active' : 'icon-choice'} onClick={() => setSelectedIcon(icon)}>{icon}</View>)}</View><Textarea className="blessing-input" maxlength={100} value={text} onInput={(event) => setText(event.detail.value)} placeholder="想对TA说点什么？" /><Text className="input-count">{text.length}/100</Text><View className="sheet-submit" onClick={submitBlessing}>挂上去</View></View></View>}
+    {showMyTree && <View className="sheet-mask" onClick={() => setShowMyTree(false)}><View className="my-tree-sheet" onClick={(event) => event.stopPropagation()}><View className="sheet-heading"><Text>我的树</Text><Text onClick={() => setShowMyTree(false)}>×</Text></View><View className="my-tree-code">树号　<Text>{tree.id}</Text><Text onClick={() => Taro.setClipboardData({ data: tree.id })}>复制</Text></View><Text className="sheet-desc">把树号发给朋友，或生成带分享码的图片</Text><View className="sheet-submit" onClick={() => setShowShareCard(true)}>生成分享图片</View><View className="scan-link" onClick={handleScan}>扫一扫，进入朋友的树　›</View></View></View>}
+    {showShareCard && <View className="sheet-mask" onClick={() => setShowShareCard(false)}><View className="share-card-sheet" onClick={(event) => event.stopPropagation()}><View className="share-card"><Text className="share-card__small">MERRY & BRIGHT</Text><Text className="share-card__title">来给我的圣诞树</Text><Text className="share-card__title share-card__title--accent">挂个祝福吧</Text><View className="share-card__tree">🎄</View><View className="share-card__code"><Text>{tree.id}</Text><Text>扫码或搜索树号进入</Text></View></View><View className="sheet-submit" onClick={() => Taro.showShareMenu({ withShareTicket: true })}>分享给朋友</View><Text className="share-card__note">当前为分享卡片预览；接入微信云码后可生成真正可扫码二维码</Text></View></View>}
+    {showBlessingList && <View className="sheet-mask" onClick={() => setShowBlessingList(false)}><View className="my-tree-sheet" onClick={(event) => event.stopPropagation()}><View className="sheet-heading"><Text>收到的祝福</Text><Text onClick={() => setShowBlessingList(false)}>×</Text></View>{tree.blessings.map((item) => <View className="blessing-row" key={item.id}><Text className="blessing-row__icon">{item.icon}</Text><View><Text className="blessing-row__name">{item.name}</Text><Text className="blessing-row__text">{item.text}</Text></View></View>)}</View></View>}
+    <Canvas canvasId="share-card-canvas" className="share-card-canvas" />
   </View>
 }
