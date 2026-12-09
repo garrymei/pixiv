@@ -32,6 +32,7 @@ import { AdminModule } from './modules/admin/admin.module'
 import { AppSettingsModule } from './modules/app-settings/app-settings.module'
 import { BannersModule } from './modules/banners/banners.module'
 import { VenuesModule } from './modules/venues/venues.module'
+import { ChristmasTreesModule } from './modules/christmas-trees/christmas-trees.module'
 
 const hasDb =
   !!process.env.DB_HOST &&
@@ -58,6 +59,7 @@ const hasDb =
     AppSettingsModule,
     BannersModule,
     VenuesModule,
+    ChristmasTreesModule,
     ...(hasDb
       ? [
           TypeOrmModule.forRootAsync({
