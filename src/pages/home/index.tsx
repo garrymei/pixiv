@@ -19,6 +19,7 @@ import './index.scss'
 type MutualIconType = 'wig' | 'makeup' | 'camera'
 
 const QUICK_ENTRIES = [
+  { id: 'christmas-tree', title: '圣诞树', icon: '🎄', url: '/pages/christmas-tree/index' },
   { id: 'events', title: '漫展活动', iconType: 'calendar' as const, url: '/pages/events/index' },
   { id: 'market', title: '合作市集', iconType: 'handshake' as const, url: '/pages/discover/index' },
   { id: 'venues', title: '场地预约', icon: '场', url: '/pages/venues/index' }

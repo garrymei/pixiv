@@ -3,6 +3,7 @@ export default {
   pages: [
     'pages/login/index',
     'pages/home/index',
+    'pages/christmas-tree/index',
     'pages/profile/index',
     'pages/discover/index',
     'pages/venues/index',
