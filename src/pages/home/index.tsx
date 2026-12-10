@@ -13,6 +13,7 @@ import { useThemeMode } from '../../config/theme'
 import { isGuestMode, loginWithWechatProfile } from '../../services/request'
 import { usePublishEnabled } from '../../hooks/use-publish-enabled'
 import { usePageShare } from '../../hooks/use-page-share'
+import { CHRISTMAS_TREE_ENABLED } from '../../config/features'
 
 import './index.scss'
 
@@ -210,7 +211,8 @@ export default function Home() {
         />
         <QuickEntryGrid
           className="page-home__quick-grid"
-          items={publishEnabled ? [...QUICK_ENTRIES, PUBLISH_ENTRY] : QUICK_ENTRIES}
+          items={(publishEnabled ? [...QUICK_ENTRIES, PUBLISH_ENTRY] : QUICK_ENTRIES)
+            .filter((item) => item.id !== 'christmas-tree' || CHRISTMAS_TREE_ENABLED)}
           onItemClick={(item) => openPage(item.url)}
         />
 

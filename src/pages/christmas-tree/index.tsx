@@ -3,6 +3,7 @@ import Taro, { useLoad, useShareAppMessage, useShareTimeline } from '@tarojs/tar
 import { useMemo, useState } from 'react'
 import './index.scss'
 import { getChristmasTreeShareCode } from '../../services/christmas-trees'
+import { CHRISTMAS_TREE_ENABLED } from '../../config/features'
 
 type Blessing = { id: string; name: string; icon: string; text: string; createdAt: number }
 type TreeData = { id: string; owner: string; scene: 'lounge' | 'rooftop'; blessings: Blessing[] }
@@ -16,6 +17,9 @@ function loadTree(): TreeData { return Taro.getStorageSync(TREE_KEY) || { id: 'D
 function saveTree(tree: TreeData) { Taro.setStorageSync(TREE_KEY, tree) }
 
 export default function ChristmasTree() {
+  if (!CHRISTMAS_TREE_ENABLED) {
+    return <View className="christmas-page christmas-page--disabled"><View className="christmas-page__disabled-card"><Text className="christmas-page__disabled-icon">🎄</Text><Text className="christmas-page__disabled-title">圣诞树活动暂未开放</Text><Text className="christmas-page__disabled-desc">活动准备中，开放后首页会出现入口。</Text><View className="christmas-page__disabled-back" onClick={() => Taro.navigateBack()}>返回首页</View></View></View>
+  }
   const [tree, setTree] = useState<TreeData>(loadTree)
   const [showBlessing, setShowBlessing] = useState(false)
   const [showMyTree, setShowMyTree] = useState(false)
