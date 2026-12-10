@@ -31,12 +31,13 @@ export class ChristmasTreesService {
     if (!/^[A-Z0-9]{4,32}$/.test(normalized)) throw new BadRequestException('树号格式不正确')
     const dir = getUploadDir()
     await mkdir(dir, { recursive: true })
-    const filename = `christmas-tree-${createHash('sha1').update(normalized).digest('hex').slice(0, 20)}.jpg`
+    const envVersion = this.config.get<string>('WX_ENV_VERSION') || 'trial'
+    const filename = `christmas-tree-${envVersion}-${createHash('sha1').update(normalized).digest('hex').slice(0, 20)}.jpg`
     const filePath = join(dir, filename)
     try { await readFile(filePath) } catch {
       const token = await this.getAccessToken()
       const response = await fetch(`https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=${encodeURIComponent(token)}`, {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scene: `treeId=${normalized}`, page: 'pages/christmas-tree/index', width: 430, check_path: false, env_version: this.config.get<string>('WX_ENV_VERSION') || 'trial' })
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scene: `treeId=${normalized}`, page: 'pages/christmas-tree/index', width: 430, check_path: true, env_version: envVersion })
       })
       const buffer = Buffer.from(await response.arrayBuffer())
       const contentType = response.headers.get('content-type') || ''
